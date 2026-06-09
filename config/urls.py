@@ -14,6 +14,7 @@ urlpatterns = [
     path('orders/', include('orders.urls', namespace='orders')),
     path('recommendations/', include('recommendations.urls', namespace='recommendations')),
     path('analytics/', include('analytics.urls', namespace='analytics')),
+    path('chatbot/', include('chatbot.urls', namespace='chatbot')),
 ]
 
 if settings.DEBUG:

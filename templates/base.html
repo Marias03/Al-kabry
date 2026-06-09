@@ -369,7 +369,7 @@
                 }
 
                 searchTimeout = setTimeout(() => {
-                    htmx.ajax('GET', '{% url 'products:ajax_search' %}?q=' + encodeURIComponent(query), {
+                 htmx.ajax('GET', "{% url 'products:ajax_search' %}?q=" + encodeURIComponent(query), {
                         target: '.search-results',
                         swap: 'innerHTML'
                     }).then(() => {
@@ -388,5 +388,8 @@
     </script>
 
     {% block extra_js %}{% endblock %}
+    {% include "chatbot/widget.html" %}
+
+    
 </body>
 </html>

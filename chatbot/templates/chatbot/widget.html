@@ -1,0 +1,224 @@
+{% load static %}
+<div id="chatbot-widget" style="position:fixed;bottom:24px;right:24px;z-index:9999;font-family:sans-serif;">
+
+<button id="chatbot-toggle" onclick="toggleChat()" style="width:60px;height:60px;border-radius:50%;background:#2E75B6;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);font-size:26px;color:white;display:flex;align-items:center;justify-content:center;">💬</button>
+
+<div id="chatbot-window" style="display:none;position:absolute;bottom:70px;right:0;width:360px;height:520px;background:white;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,0.18);flex-direction:column;overflow:hidden;">
+
+<div style="background:#2E75B6;padding:12px 16px;color:white;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+<div style="display:flex;align-items:center;gap:8px;">
+<span style="font-size:20px;">🛍️</span>
+<div>
+<div style="font-weight:700;font-size:14px;">Kabbary Assistant</div>
+<div style="font-size:10px;opacity:0.85;">Powered by Hybrid AI</div>
+</div>
+</div>
+<div style="display:flex;gap:4px;">
+<button onclick="setLang('en')" id="lang-en" class="lang-btn active-lang">EN</button>
+<button onclick="setLang('es')" id="lang-es" class="lang-btn">ES</button>
+<button onclick="setLang('ru')" id="lang-ru" class="lang-btn">RU</button>
+<button onclick="setLang('ar')" id="lang-ar" class="lang-btn">AR</button>
+</div>
+</div>
+
+<div id="chatbot-messages" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f8fafc;"></div>
+
+<div style="padding:10px 12px;border-top:1px solid #e2e8f0;background:white;display:flex;gap:8px;flex-shrink:0;">
+<input id="chatbot-input" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMessage()" style="flex:1;padding:8px 14px;border:1px solid #cbd5e1;border-radius:20px;font-size:13px;outline:none;"/>
+<button onclick="sendMessage()" style="background:#2E75B6;color:white;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;">➤</button>
+</div>
+
+</div>
+</div>
+
+<style>
+.lang-btn{background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.4);color:white;border-radius:6px;padding:2px 6px;font-size:10px;cursor:pointer;font-weight:600;}
+.lang-btn:hover{background:rgba(255,255,255,0.3);}
+.active-lang{background:white!important;color:#2E75B6!important;}
+.bot-msg{background:white;border:1px solid #e2e8f0;border-radius:12px 12px 12px 4px;padding:8px 12px;font-size:12px;color:#1e293b;max-width:88%;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+.user-msg{background:#2E75B6;color:white;border-radius:12px 12px 4px 12px;padding:8px 12px;font-size:12px;max-width:88%;align-self:flex-end;line-height:1.5;}
+.prod-item{display:flex;align-items:center;gap:10px;background:white;border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-top:4px;}
+.prod-img{width:52px;height:52px;object-fit:cover;border-radius:6px;background:#e2e8f0;flex-shrink:0;}
+.prod-info{flex:1;min-width:0;}
+.prod-name{font-size:12px;font-weight:600;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.prod-price{font-size:12px;color:#2E75B6;font-weight:700;margin-top:2px;}
+.prod-link{font-size:10px;background:#2E75B6;color:white;padding:3px 8px;border-radius:6px;text-decoration:none;white-space:nowrap;flex-shrink:0;}
+.prod-link:hover{background:#1F3864;color:white;}
+.qbtn{background:white;border:1px solid #2E75B6;color:#2E75B6;border-radius:20px;padding:4px 12px;font-size:11px;cursor:pointer;font-weight:600;}
+.qbtn:hover{background:#2E75B6;color:white;}
+#chatbot-messages::-webkit-scrollbar{width:4px;}
+#chatbot-messages::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:2px;}
+</style>
+
+<script>
+var chatState="welcome",chatContext={},chatLang="en",chatOpen=false,chatStarted=false;
+
+function toggleChat(){
+  chatOpen=!chatOpen;
+  var win=document.getElementById("chatbot-window");
+  win.style.display=chatOpen?"flex":"none";
+  if(chatOpen&&!chatStarted){chatStarted=true;showLangSelector();}
+}
+
+function showLangSelector(){
+  var msgs=document.getElementById("chatbot-messages");
+  msgs.innerHTML="";
+  var div=document.createElement("div");
+  div.className="bot-msg";
+  div.textContent="👋 Welcome to Kabbary Store! Please select your language:";
+  var btnDiv=document.createElement("div");
+  btnDiv.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;";
+  var langs=[["en","🇬🇧 English"],["es","🇪🇸 Español"],["ru","🇷🇺 Русский"],["ar","🇸🇦 العربية"]];
+  langs.forEach(function(item){
+    var btn=document.createElement("button");
+    btn.className="qbtn";
+    btn.textContent=item[1];
+    (function(l){btn.onclick=function(){selectLang(l);};})(item[0]);
+    btnDiv.appendChild(btn);
+  });
+  div.appendChild(btnDiv);
+  msgs.appendChild(div);
+}
+
+function selectLang(lang){
+  setLang(lang);
+  sendToBot("","welcome");
+}
+
+function setLang(lang){
+  chatLang=lang;
+  ["en","es","ru","ar"].forEach(function(l){
+    document.getElementById("lang-"+l).classList.remove("active-lang");
+  });
+  document.getElementById("lang-"+lang).classList.add("active-lang");
+  var win=document.getElementById("chatbot-window");
+  win.style.direction=lang==="ar"?"rtl":"ltr";
+  chatState="welcome";
+  chatContext={};
+  document.getElementById("chatbot-messages").innerHTML="";
+}
+
+function sendMessage(){
+  var input=document.getElementById("chatbot-input");
+  var msg=input.value.trim();
+  if(!msg)return;
+  input.value="";
+  addMsg(msg,"user");
+  sendToBot(msg,chatState);
+}
+
+function addMsg(text,type){
+  var msgs=document.getElementById("chatbot-messages");
+  var div=document.createElement("div");
+  div.className=type==="bot"?"bot-msg":"user-msg";
+  div.style.whiteSpace="pre-line";
+  div.textContent=text;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addProducts(products){
+  var msgs=document.getElementById("chatbot-messages");
+  var container=document.createElement("div");
+  container.style.cssText="display:flex;flex-direction:column;gap:6px;width:100%;";
+  products.forEach(function(p){
+    var item=document.createElement("div");
+    item.className="prod-item";
+    var imgEl;
+    if(p.image){
+      imgEl=document.createElement("img");
+      imgEl.src=p.image;
+      imgEl.className="prod-img";
+      imgEl.onerror=function(){this.style.display="none";};
+    } else {
+      imgEl=document.createElement("div");
+      imgEl.className="prod-img";
+      imgEl.style.cssText="display:flex;align-items:center;justify-content:center;font-size:22px;";
+      imgEl.textContent="👕";
+    }
+    var info=document.createElement("div");
+    info.className="prod-info";
+    var name=document.createElement("div");
+    name.className="prod-name";
+    name.title=p.name;
+    name.textContent=p.name;
+    var price=document.createElement("div");
+    price.className="prod-price";
+    price.textContent="$"+p.price;
+    info.appendChild(name);
+    info.appendChild(price);
+    var link=document.createElement("a");
+    link.href=p.url;
+    link.className="prod-link";
+    link.textContent=p.view_product;
+    item.appendChild(imgEl);
+    item.appendChild(info);
+    item.appendChild(link);
+    container.appendChild(item);
+  });
+  msgs.appendChild(container);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addQuickReplies(options){
+  var msgs=document.getElementById("chatbot-messages");
+  var div=document.createElement("div");
+  div.style.cssText="display:flex;gap:6px;flex-wrap:wrap;";
+  options.forEach(function(opt){
+    var btn=document.createElement("button");
+    btn.className="qbtn";
+    btn.textContent=opt;
+    btn.onclick=function(){div.remove();addMsg(opt,"user");sendToBot(opt,chatState);};
+    div.appendChild(btn);
+  });
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addTyping(){
+  var msgs=document.getElementById("chatbot-messages");
+  var div=document.createElement("div");
+  div.id="typing-indicator";
+  div.className="bot-msg";
+  div.textContent="...";
+  div.style.opacity="0.5";
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function removeTyping(){
+  var el=document.getElementById("typing-indicator");
+  if(el)el.remove();
+}
+
+function sendToBot(message,state){
+  addTyping();
+  fetch("/chatbot/chat/",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","X-CSRFToken":getCookie("csrftoken")},
+    body:JSON.stringify({message:message,state:state,lang:chatLang,context:chatContext})
+  }).then(function(r){return r.json();}).then(function(data){
+    removeTyping();
+    chatState=data.state;
+    chatContext=data.context||{};
+    addMsg(data.reply,"bot");
+    if(data.products&&data.products.length>0){
+      addProducts(data.products);
+    }
+    if(data.state==="ask_again"){
+      var yesNo=chatLang==="es"?["Sí","No"]:chatLang==="ru"?["Да","Нет"]:chatLang==="ar"?["نعم","لا"]:["Yes","No"];
+      addQuickReplies(yesNo);
+    }
+  }).catch(function(){
+    removeTyping();
+    addMsg("Sorry, something went wrong.","bot");
+  });
+}
+
+function getCookie(name){
+  var value="; "+document.cookie;
+  var parts=value.split("; "+name+"=");
+  if(parts.length===2)return parts.pop().split(";").shift();
+  return "";
+}
+</script>
